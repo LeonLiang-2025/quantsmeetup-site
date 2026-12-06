@@ -4,5 +4,10 @@ icon: fas fa-info-circle
 order: 4
 ---
 
-> Add Markdown syntax content to file `_tabs/about.md`{: .filepath } and it will show up on this page.
-{: .prompt-tip }
+> Welcome to Quants Meetup.
+ 
+We’re building an active quant community across Asia, connecting quant traders, researchers, and developers from hedge funds, banks, crypto, sports, academia, alternative data vendors, and beyond.
+ 
+We host quant meetup events across the region, supported by industry partners in alternative data, quant researchers platforms, exchanges, and investors, to promote quant research sharing and facilitate meaningful networking.
+ 
+Follow us for upcoming event updates—we look forward to seeing you at our next meetup.
