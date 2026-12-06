@@ -9,7 +9,7 @@ theme: jekyll-theme-chirpy
 lang: en
 
 # Change to your timezone › https://zones.arilyn.cc
-timezone:
+timezone: Asia/Hong_Kong
 
 # jekyll-seo-tag settings › https://github.com/jekyll/jekyll-seo-tag/blob/master/docs/usage.md
 # ↓ --------------------------
@@ -36,12 +36,13 @@ social:
   # It will be displayed as the default author of the posts and the copyright owner in the Footer
   name: Quants Meetup
   email: Leon.Liang@Quantsmeetup.com # change to your email address
-  #fediverse_handle: # fill in your fediverse handle. E.g. "@username@domain.com"
+  #fediverse_handle: # fill in your fediverse handle. E.g. "@username@domain.com
   links:
-      - https://www.linkedin.com/company/quantsmeetup
+    - https://www.linkedin.com/company/quantsmeetup
     # The first element serves as the copyright owner's link
-    - https://twitter.com/username # change to your Twitter homepage
-    - https://github.com/username # change to your GitHub homepage
+    
+    #- https://twitter.com/username # change to your Twitter homepage
+    #- https://github.com/username # change to your GitHub homepage
     # Uncomment below to add more social links
     # - https://www.facebook.com/username
     # - https://www.linkedin.com/in/username
@@ -100,7 +101,7 @@ theme_mode: dark # [light | dark]
 cdn:
 
 # the avatar on sidebar, support local or CORS resources
-avatar: /assets/img/logo-QuantsMeetup.jpeg
+avatar: /img/logo-QuantsMeetup.jpeg
 
 # The URL of the site-wide social preview image used in SEO `og:image` meta tag.
 # It can be overridden by a customized `page.image` in front matter.
