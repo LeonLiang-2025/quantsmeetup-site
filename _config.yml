@@ -37,7 +37,8 @@ social:
   name: Quants Meetup
   email: Leon.Liang@Quantsmeetup.com # change to your email address
   fediverse_handle: # fill in your fediverse handle. E.g. "@username@domain.com"
-  links: - https://www.linkedin.com/company/quantsmeetup
+  links:
+      - https://www.linkedin.com/company/quantsmeetup
     # The first element serves as the copyright owner's link
     - https://twitter.com/username # change to your Twitter homepage
     - https://github.com/username # change to your GitHub homepage
