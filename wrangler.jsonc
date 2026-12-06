@@ -1,0 +1,8 @@
+JSON
+{
+  "name": "quantsmeetup-site",
+  "compatibility_date": "2026-12-06",
+  "assets": {
+    "directory": "./_site"
+  }
+}
