@@ -3,20 +3,24 @@
 
 @use 'main';
 
-html[data-mode='dark'] body {
-  background-color: #0b192c;
-  background-image: linear-gradient(rgba(11, 25, 44, 0.88), rgba(11, 25, 44, 0.94)),
-    url('/img/quantsmeetup-website-logo.png');
-  background-size: cover;
-  background-attachment: fixed;
-  background-position: center;
+body {
+  background-color: #0b192c !important;
+  background-image: linear-gradient(rgba(11, 25, 44, 0.82), rgba(11, 25, 44, 0.90)),
+    url('/img/quantsmeetup-website-logo.png') !important;
+  background-size: cover !important;
+  background-attachment: fixed !important;
+  background-position: center !important;
 }
 
-html[data-mode='dark'] #sidebar {
-  background-color: #081220;
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
+#main-wrapper {
+  background-color: transparent !important;
 }
 
-footer p.mb-0:last-child {
-  display: none;
+#sidebar {
+  background-color: rgba(8, 18, 32, 0.92) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+footer p:last-child {
+  display: none !important;
 }
