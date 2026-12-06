@@ -1,0 +1,22 @@
+---
+---
+
+@use 'main';
+
+html[data-mode='dark'] body {
+  background-color: #0b192c;
+  background-image: linear-gradient(rgba(11, 25, 44, 0.88), rgba(11, 25, 44, 0.94)),
+    url('/img/quantsmeetup-website-logo.png');
+  background-size: cover;
+  background-attachment: fixed;
+  background-position: center;
+}
+
+html[data-mode='dark'] #sidebar {
+  background-color: #081220;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+footer p.mb-0:last-child {
+  display: none;
+}
