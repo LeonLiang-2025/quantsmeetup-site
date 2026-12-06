@@ -23,6 +23,6 @@ Stay tuned for the quant meetup event in Q1 2027! We are heading to the quant sp
 
 ## Event Highlights & Gallery
 
-![Networking Drinks](/img/events/2026-12-02/img/events/2026-12-02/networking1.jpg)
-![Networking Drinks](/img/events/2026-12-02/img/events/2026-12-02/networking2.jpg)
+![Networking Drinks](/img/events/2026-12-02/networking1.jpg)
+![Networking Drinks](/img/events/2026-12-02/networking2.jpg)
 
