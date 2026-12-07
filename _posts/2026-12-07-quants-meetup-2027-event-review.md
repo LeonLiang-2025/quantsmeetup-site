@@ -1,5 +1,5 @@
 ---
-title: "Quants Meetup 2027 Event Review"
+title: "Quants Meetup 2027 Event Preview"
 date: 2026-12-07 18:02:58 +0800
 author: Quants Meetup
 image:
