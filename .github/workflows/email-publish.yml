@@ -35,8 +35,8 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install OpenAI SDK for DeepSeek
-        run: pip install openai
+      - name: Install Dependencies
+        run: pip install openai requests
 
       - name: Generate Event Post & Download Images
         env:
