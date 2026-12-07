@@ -19,12 +19,12 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install Google GenAI SDK
-        run: pip install google-genai
+      - name: Install OpenAI SDK for DeepSeek
+        run: pip install openai
 
       - name: Generate Event Post & Save Attachments
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           EVENT_PAYLOAD: ${{ toJson(github.event.client_payload) }}
         run: python .github/scripts/email_to_event.py
 
