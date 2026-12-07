@@ -3,9 +3,12 @@ import json
 import os
 import re
 from datetime import datetime, timezone, timedelta
-from google import genai
+from openai import OpenAI
 
-client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+client = OpenAI(
+    api_key=os.environ["DEEPSEEK_API_KEY"],
+    base_url="https://api.deepseek.com",
+)
 
 payload = json.loads(os.environ["EVENT_PAYLOAD"])
 subject = payload.get("subject", "").replace("[Publish Event]", "").strip()
@@ -38,12 +41,18 @@ hero_image_block = ""
 if saved_images:
     hero_image_block = f"image:\n  path: {saved_images[0]}"
 
-# 2. Format clean Chirpy Markdown via Gemini
-prompt = f"""
-Convert this email into a Jekyll Chirpy event post for Quants Meetup (www.quantsmeetup.com).
-Output ONLY valid Markdown starting with --- YAML front matter. No ```markdown fences.
+# 2. Format clean Chirpy Markdown via DeepSeek
+system_prompt = (
+    "You are the editorial assistant for Quants Meetup (www.quantsmeetup.com), "
+    "a quantitative finance community across Hong Kong, Singapore, Tokyo, and Sydney. "
+    "Output ONLY valid Jekyll Chirpy Markdown starting with --- YAML front matter. "
+    "Never wrap your response in ```markdown code fences."
+)
 
-Front matter rules:
+user_prompt = f"""
+Convert this email into a Jekyll Chirpy event post.
+
+Front matter rules (must be exact):
 ---
 title: "{subject}"
 date: {timestamp_str}
@@ -52,7 +61,7 @@ author: Quants Meetup
 ---
 
 Body rules:
-- Use sharp, institutional language tailored to quantitative portfolio managers, researchers, and developers in Asia.
+- Use sharp, institutional language tailored to quantitative portfolio managers, researchers, and developers.
 - Organize into clean sections: ## Overview, ## Speakers (if mentioned), ## Event Details (Date, Time, Venue), and ## Registration (link to [https://www.quantsmeetup.com/join-us/](https://www.quantsmeetup.com/join-us/) or any specific registration URL in the email).
 - If multiple images exist ({saved_images}), embed the remaining images neatly in a ## Gallery or speaker section using their exact /img/events/... paths.
 
@@ -61,12 +70,17 @@ Email Content:
 {body}
 """
 
-response = client.models.generate_content(
-    model="gemini-2.5-flash",
-    contents=prompt,
+response = client.chat.completions.create(
+    model="deepseek-flash",
+    messages=[
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": user_prompt},
+    ],
+    temperature=0.3,
 )
 
-markdown_output = re.sub(r"^```(?:markdown|yaml)?\n|\n```$", "", response.text.strip())
+raw_text = response.choices[0].message.content.strip()
+markdown_output = re.sub(r"^```(?:markdown|yaml)?\n|\n```$", "", raw_text)
 
 os.makedirs("_posts", exist_ok=True)
 post_path = f"_posts/{date_str}-{slug}.md"
