@@ -2,7 +2,7 @@ import base64
 import json
 import os
 import re
-import urllib.request
+import requests
 from datetime import datetime, timezone, timedelta
 from openai import OpenAI
 
@@ -13,8 +13,11 @@ client = OpenAI(
 
 payload = json.loads(os.environ["EVENT_PAYLOAD"])
 subject = payload.get("subject", "").replace("[Publish Event]", "").strip()
-body = payload.get("body", "")
+body = payload.get("body", "") or ""
 attachments = payload.get("attachments", [])
+
+print(f"DEBUG Issue Subject: {subject}")
+print(f"DEBUG Raw Issue Body:\n{body}\n---")
 
 hkt = timezone(timedelta(hours=8))
 now_hkt = datetime.now(hkt)
@@ -38,36 +41,45 @@ if attachments:
                 f.write(base64.b64decode(att["contentBytes"]))
             saved_images.append(f"/{filepath}")
 
-# 1B. Extract & download images dragged/uploaded into a GitHub Issue
+# 1B. Extract all GitHub-hosted image URLs from the Issue body (web & iOS app formats)
 issue_img_urls = re.findall(
-    r'(?:!\[.*?\]\(|<img[^>]+src=["\'])(https://(?:github\.com/user-attachments/assets|user-images\.githubusercontent\.com)/[^\s"\')>]+)',
+    r'https://(?:github\.com/user-attachments/assets|user-images\.githubusercontent\.com|private-user-images\.githubusercontent\.com)/[^\s"\')>]+',
     body,
 )
+# Deduplicate while preserving order
+issue_img_urls = list(dict.fromkeys(issue_img_urls))
+print(f"DEBUG Found image URLs: {issue_img_urls}")
 
 if issue_img_urls:
     os.makedirs(img_dir, exist_ok=True)
-    headers = {"User-Agent": "QuantsMeetup-Publisher"}
-    gh_token = os.environ.get("GITHUB_TOKEN")
+    gh_token = os.environ.get("GITHUB_TOKEN", "")
+    headers = {
+        "User-Agent": "QuantsMeetup-Publisher",
+        "Accept": "image/*,*/*;q=0.8",
+    }
     if gh_token:
-        headers["Authorization"] = f"Bearer {gh_token}"
+        headers["Authorization"] = f"token {gh_token}"
 
     for idx, url in enumerate(issue_img_urls, start=len(saved_images) + 1):
         try:
-            req = urllib.request.Request(url, headers=headers)
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                content_type = resp.headers.get("Content-Type", "")
+            resp = requests.get(url, headers=headers, timeout=20, allow_redirects=True)
+            print(f"DEBUG Download {url} -> HTTP {resp.status_code} ({resp.headers.get('Content-Type')})")
+            if resp.status_code == 200 and resp.content:
+                content_type = resp.headers.get("Content-Type", "").lower()
                 ext = ".png" if "png" in content_type else ".webp" if "webp" in content_type else ".jpg"
                 clean_name = f"photo-{idx}{ext}"
                 filepath = os.path.join(img_dir, clean_name)
                 with open(filepath, "wb") as f:
-                    f.write(resp.read())
+                    f.write(resp.content)
                 saved_images.append(f"/{filepath}")
+            else:
+                print(f"WARNING: Failed to download image (status {resp.status_code})")
         except Exception as e:
-            print(f"Warning: could not download {url}: {e}")
+            print(f"ERROR downloading {url}: {e}")
 
-# Strip raw GitHub attachment image tags from body so DeepSeek uses local /img/events/ paths
-clean_body = re.sub(r'!\[.*?\]\(https://(?:github\.com/user-attachments/assets|user-images\.githubusercontent\.com)/[^\s)]+\)', '', body)
-clean_body = re.sub(r'<img[^>]+src=["\']https://(?:github\.com/user-attachments/assets|user-images\.githubusercontent\.com)/[^"\']+["\'][^>]*>', '', clean_body).strip()
+# Remove raw GitHub image links from text so DeepSeek only sees clean notes
+clean_body = re.sub(r'!\[.*?\]\(https://[^\s)]+\)', '', body)
+clean_body = re.sub(r'<img[^>]+>', '', clean_body).strip()
 
 hero_image_block = ""
 if saved_images:
@@ -95,7 +107,7 @@ author: Quants Meetup
 Body rules:
 - Use sharp, institutional language tailored to quantitative portfolio managers, researchers, and developers.
 - Organize into clean sections: ## Overview, ## Speakers (if mentioned), ## Event Details (Date, Time, Venue), and ## Registration (link to [https://www.quantsmeetup.com/join-us/](https://www.quantsmeetup.com/join-us/) or any specific registration URL in the notes).
-- If multiple local images exist ({saved_images}), embed the remaining images neatly in a ## Gallery or speaker section using their exact /img/events/... paths.
+- Local images saved for this post: {saved_images}. If there are 2 or more images in that list, you MUST embed the additional images (from the 2nd image onward) inside a ## Gallery section using standard Markdown `![Event Photo](/img/events/...)` with their exact paths.
 
 Event Title: {subject}
 Event Notes:
@@ -103,7 +115,7 @@ Event Notes:
 """
 
 response = client.chat.completions.create(
-    model="deepseek-flash",
+    model="deepseek-chat",
     messages=[
         {"role": "system", "content": system_prompt},
         {"role": "user", "content": user_prompt},
@@ -119,4 +131,4 @@ post_path = f"_posts/{date_str}-{slug}.md"
 with open(post_path, "w", encoding="utf-8") as f:
     f.write(markdown_output + "\n")
 
-print(f"Created {post_path} with {len(saved_images)} images under /img/events/.")
+print(f"SUCCESS: Created {post_path} with {len(saved_images)} images: {saved_images}")
