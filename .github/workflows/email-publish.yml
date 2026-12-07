@@ -3,6 +3,16 @@ name: Publish Event from Email
 on:
   repository_dispatch:
     types: [publish-event-email]
+  workflow_dispatch:
+    inputs:
+      test_subject:
+        description: 'Simulated Email Subject'
+        required: true
+        default: '[Publish Event] Q1 2027 Quants Meetup: Quantitative Trading in Sports'
+      test_body:
+        description: 'Simulated Email Body'
+        required: true
+        default: 'Join us in Central, Hong Kong on February 18, 2027 at 6:30 PM for a panel on quantitative modeling in sports markets, featuring university researchers and systematic traders. Drinks and networking follow.'
 
 jobs:
   build-and-commit:
@@ -25,7 +35,7 @@ jobs:
       - name: Generate Event Post & Save Attachments
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
-          EVENT_PAYLOAD: ${{ toJson(github.event.client_payload) }}
+          EVENT_PAYLOAD: ${{ github.event_name == 'workflow_dispatch' && format('{{"subject":{0},"body":{1},"attachments":[]}}', toJSON(inputs.test_subject), toJSON(inputs.test_body)) || toJson(github.event.client_payload) }}
         run: python .github/scripts/email_to_event.py
 
       - name: Commit & Push to Main
