@@ -1,0 +1,37 @@
+name: Publish Event from Email
+
+on:
+  repository_dispatch:
+    types: [publish-event-email]
+
+jobs:
+  build-and-commit:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Google GenAI SDK
+        run: pip install google-genai
+
+      - name: Generate Event Post & Save Attachments
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          EVENT_PAYLOAD: ${{ toJson(github.event.client_payload) }}
+        run: python .github/scripts/email_to_event.py
+
+      - name: Commit & Push to Main
+        run: |
+          git config user.name "Quants Meetup Agent"
+          git config user.email "bot@quantsmeetup.com"
+          git add _posts/ img/events/
+          git commit -m "feat(event): auto-publish from email" || exit 0
+          git push
