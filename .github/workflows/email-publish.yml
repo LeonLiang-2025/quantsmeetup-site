@@ -1,24 +1,26 @@
-name: Publish Event from Email
+name: Publish Event from Issue
 
 on:
-  repository_dispatch:
-    types: [publish-event-email]
+  issues:
+    types: [opened, labeled]
   workflow_dispatch:
     inputs:
       test_subject:
-        description: 'Simulated Email Subject'
+        description: 'Simulated Event Title'
         required: true
-        default: '[Publish Event] Q1 2027 Quants Meetup: Quantitative Trading in Sports'
+        default: 'Q1 2027 Quants Meetup: Quantitative Trading in Sports'
       test_body:
-        description: 'Simulated Email Body'
+        description: 'Simulated Event Details'
         required: true
-        default: 'Join us in Central, Hong Kong on February 18, 2027 at 6:30 PM for a panel on quantitative modeling in sports markets, featuring university researchers and systematic traders. Drinks and networking follow.'
+        default: 'Join us in Central, Hong Kong on February 18, 2027 at 6:30 PM.'
 
 jobs:
   build-and-commit:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.issue.labels.*.name, 'publish-event')
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      issues: write
 
     steps:
       - name: Checkout repository
@@ -32,10 +34,13 @@ jobs:
       - name: Install OpenAI SDK for DeepSeek
         run: pip install openai
 
-      - name: Generate Event Post & Save Attachments
+      - name: Generate Event Post
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
-          EVENT_PAYLOAD: ${{ github.event_name == 'workflow_dispatch' && format('{{"subject":{0},"body":{1},"attachments":[]}}', toJSON(inputs.test_subject), toJSON(inputs.test_body)) || toJson(github.event.client_payload) }}
+          EVENT_PAYLOAD: >-
+            ${{ github.event_name == 'workflow_dispatch'
+            && format('{{"subject":{0},"body":{1},"attachments":[]}}', toJSON(inputs.test_subject), toJSON(inputs.test_body))
+            || format('{{"subject":{0},"body":{1},"attachments":[]}}', toJSON(github.event.issue.title), toJSON(github.event.issue.body)) }}
         run: python .github/scripts/email_to_event.py
 
       - name: Commit & Push to Main
@@ -43,5 +48,23 @@ jobs:
           git config user.name "Quants Meetup Agent"
           git config user.email "bot@quantsmeetup.com"
           git add _posts/ img/events/
-          git commit -m "feat(event): auto-publish from email" || exit 0
+          git commit -m "feat(event): auto-publish from issue" || exit 0
           git push
+
+      - name: Close Issue After Publishing
+        if: github.event_name == 'issues'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: 'Published to _posts/ and deploying to www.quantsmeetup.com via Cloudflare.'
+            });
+            await github.rest.issues.update({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              state: 'closed'
+            });
